@@ -1,0 +1,29 @@
+.venv/
+__pycache__/
+*.pyc
+ua_index.json
+.streamlit/
+
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Python virtual environments
+.venv/
+.venv_old/
+.venv_wsl/
+venv/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.log
+
+# IDE
+.vscode/
+
+# Cache and temporary files
+.cache/
+.pytest_cache/

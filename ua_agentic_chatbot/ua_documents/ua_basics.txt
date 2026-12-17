@@ -1,0 +1,18 @@
+﻿Universal Acceptance (UA)
+
+Universal Acceptance is the principle that all valid domain names and email addresses should be accepted, validated, stored, processed and displayed consistently by Internet-enabled applications and systems.
+
+UA is important because the Internet is multilingual and supports different scripts, languages and domain name extensions.
+
+Examples:
+1. Internationalized Domain Names (IDNs) can contain characters from different writing systems.
+2. New generic Top-Level Domains (gTLDs) include extensions such as .technology.
+3. Internationalized Email Addresses (EAI) allow non-ASCII characters in email addresses.
+
+UA-ready applications should correctly handle:
+- Internationalized domain names.
+- New generic top-level domains.
+- Internationalized email addresses.
+- Unicode characters and different writing systems.
+
+The Universal Acceptance Steering Group (UASG) works to promote Universal Acceptance globally.
