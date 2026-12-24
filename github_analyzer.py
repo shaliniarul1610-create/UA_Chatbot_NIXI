@@ -108,7 +108,7 @@ RULES: list[Rule] = [
          "TLDs can be up to 63 characters (.photography, .international, IDN TLDs); a 2-6 limit rejects real addresses.",
          "Allow 2-63 characters (`{2,63}`) or, better, use a standards-based validator.",
          context=_r(r"@|mail|domain|tld|hostname", re.I)),
-    Rule("UA-TLD-LENGTH", "high", "E-mail/domain regex limits the TLD length",
+    Rule("UA-TLD-REGEX", "high", "E-mail/domain regex limits the TLD length",
          _r(r"\\\.\s*\[[^\]]*[a-zA-Z][^\]]*\]\s*\{\s*[2-4]\s*\}"),
          "A `\\.[a-z]{2,4}` style suffix rejects every TLD longer than 4 letters.",
          "Allow 2-63 characters (`{2,63}`) or use a standards-based validator."),
@@ -129,7 +129,7 @@ RULES: list[Rule] = [
          "Raises or strips characters when the value contains a Unicode domain or e-mail address.",
          "Use IDNA/punycode for domains (`idna` / `toASCII`) and UTF-8 for the rest.",
          context=_r(r"mail|domain|host|url|username", re.I)),
-    Rule("UA-ASCII-ENCODE", "medium", "Host/e-mail forced into ASCII",
+    Rule("UA-ASCII-ENCODE-METHOD", "medium", "Host/e-mail forced into ASCII",
          _r(r"\.isascii\(\)|\.encode\(\s*['\"]ascii['\"]"),
          "Raises or strips characters when the value contains a Unicode domain or e-mail address.",
          "Use IDNA/punycode for domains and UTF-8 for the rest.",
@@ -150,21 +150,91 @@ RULES: list[Rule] = [
 ]
 
 POSITIVE_SIGNS: list[tuple[str, re.Pattern]] = [
-    ("IDN / punycode handling", _r(r"\bidna\b|punycode|toASCII\(|domainToASCII|domainToUnicode|IDN\.toASCII|idna\.ToASCII|idn_to_ascii|IdnMapping", re.I)),
-    ("SMTPUTF8 / EAI support", _r(r"smtputf8|smtp_utf8|allow_smtputf8\s*=\s*True|FILTER_FLAG_EMAIL_UNICODE|utf8_local_part\s*:\s*true", re.I)),
-    ("Unicode-aware regular expressions", _r(r"\\p\{L|\\p\{Alnum|UNICODE_CHARACTER_CLASS")),
-    ("`email_validator` library (EAI-capable by default)", _r(r"email_validator|validate_email\(")),
+    (
+        "IDN / IDNA / Punycode handling",
+        _r(
+            r"\bidna\b|punycode|toASCII\s*\(|domainToASCII|"
+            r"domainToUnicode|IDN\.toASCII|IDNA2008|UTS46|"
+            r"idn_to_ascii|IdnMapping|xn--",
+            re.I
+        )
+    ),
+    (
+        "SMTPUTF8 / EAI indicators",
+        _r(
+            r"SMTPUTF8|smtp_utf8|allow_smtputf8\s*=\s*True|"
+            r"utf8_local_part\s*:\s*true|FILTER_FLAG_EMAIL_UNICODE",
+            re.I
+        )
+    ),
+    (
+        "Unicode-aware regular expressions",
+        _r(
+            r"\\p\{(?:L|Letter|N|Number|Alnum)\}|"
+            r"UNICODE_CHARACTER_CLASS|re\.UNICODE",
+            re.I
+        )
+    ),
+    (
+        "EAI-capable email validation library",
+        _r(
+            r"email_validator|validate_email\s*\(",
+            re.I
+        )
+    ),
+    (
+        "UTF-8 / Unicode string handling",
+        _r(
+            r"utf-8|utf8|unicode_normalization|"
+            r"unicodedata\.normalize|normalize\s*\(\s*['\"]NFC",
+            re.I
+        )
+    ),
 ]
 
+
+
 MAIL_LIB_RE = _r(r"\bsmtplib\b|nodemailer|javax\.mail|jakarta\.mail|PHPMailer|net/smtp|ActionMailer|django\.core\.mail|System\.Net\.Mail|MailKit|sendgrid|mailgun", re.I)
-SMTPUTF8_RE = _r(r"smtputf8|smtp_utf8", re.I)
+
+SMTPUTF8_RE = _r(r"\bSMTPUTF8\b|\bsmtp_utf8\b", re.I)
+
+SMTPUTF8_NEGOTIATION_RE = _r(
+    r"has_extn\s*\(\s*['\"]SMTPUTF8['\"]|"
+    r"supports?\s*\(\s*['\"]SMTPUTF8['\"]|"
+    r"mail_options\s*=.*SMTPUTF8|"
+    r"SMTPUTF8.*(?:mail_options|has_extn|supports?)",
+    re.I
+)
+
+def _is_comment_line(line: str) -> bool:
+    """Identify lines that appear to be comments in common source languages."""
+    stripped = line.lstrip()
+    return stripped.startswith((
+        "#", "//", "/*", "*", "*/", "<!--", "--"
+    ))
+
 
 SOURCE_EXTS = {
     ".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".java", ".kt", ".go", ".php", ".rb",
     ".cs", ".html", ".htm", ".vue", ".svelte", ".swift", ".rs", ".scala", ".erb", ".twig", ".j2", ".jinja", ".sql",
 }
-SKIP_PARTS = ("node_modules/", "vendor/", "dist/", "build/", "third_party/", "site-packages/", ".min.", "/.git/",
-              "package-lock", "migrations/", "locale/", "i18n/")
+SKIP_DIRS = {
+    "node_modules",
+    "vendor",
+    "dist",
+    "build",
+    "third_party",
+    "site-packages",
+    ".git",
+    ".venv",
+    "venv",
+    "__pycache__",
+}
+
+SKIP_FILE_MARKERS = (".min.",)
+def _is_skipped_directory(path: str) -> bool:
+    parts = PurePosixPath(path.lower()).parts
+    return any(part in SKIP_DIRS for part in parts)
 PRIORITY_WORDS = ("email", "mail", "valid", "regex", "form", "signup", "register", "user", "account", "auth",
                   "login", "contact", "domain", "url", "host", "input", "util", "helper", "check", "parse",
                   "sanitize", "schema", "model", "field", "subscribe", "newsletter")
@@ -182,18 +252,29 @@ class Finding:
     snippet: str
 
 
+# @dataclass
+
 @dataclass
 class ScanResult:
     findings: list[Finding] = field(default_factory=list)
-    positives: dict[str, str] = field(default_factory=dict)   # label -> first "path:line"
+    positives: dict[str, str] = field(default_factory=dict)
     mail_lib_files: list[str] = field(default_factory=list)
+
+    # SMTPUTF8 evidence categories
     smtputf8_seen: bool = False
+    smtputf8_code_seen: bool = False
+    smtputf8_negotiation_seen: bool = False
+    smtputf8_comment_seen: bool = False
+
 
 
 def scan_text(path: str, text: str, result: ScanResult) -> None:
     seen: set[tuple[str, int]] = set()
+
     for lineno, raw in enumerate(text.splitlines(), 1):
         line = raw[:1000]
+
+        # Check potential UA problems
         for rule in RULES:
             if (rule.id, lineno) in seen:
                 continue
@@ -203,24 +284,50 @@ def scan_text(path: str, text: str, result: ScanResult) -> None:
                 continue
             if rule.unless and rule.unless.search(line):
                 continue
+
             seen.add((rule.id, lineno))
-            result.findings.append(Finding(rule, path, lineno, line.strip()[:160]))
+            result.findings.append(
+                Finding(rule, path, lineno, line.strip()[:160])
+            )
+
+        # Record positive indicators
         for label, pat in POSITIVE_SIGNS:
             if label not in result.positives and pat.search(line):
                 result.positives[label] = f"{path}:{lineno}"
+
+        # Classify SMTPUTF8 evidence
+        if SMTPUTF8_RE.search(line):
+            if _is_comment_line(line):
+                result.smtputf8_comment_seen = True
+            else:
+                result.smtputf8_seen = True
+                result.smtputf8_code_seen = True
+
+                if SMTPUTF8_NEGOTIATION_RE.search(line):
+                    result.smtputf8_negotiation_seen = True
+
+    # Detect mail libraries
     if MAIL_LIB_RE.search(text):
         result.mail_lib_files.append(path)
-    if SMTPUTF8_RE.search(text):
-        result.smtputf8_seen = True
+
 
 
 def _is_candidate(path: str, size: int | None) -> bool:
-    low = path.lower()
-    if PurePosixPath(low).suffix not in SOURCE_EXTS:
+    p = PurePosixPath(path.lower())
+
+    if p.suffix not in SOURCE_EXTS:
         return False
-    if any(part in low or low.startswith(part) for part in SKIP_PARTS):
+
+    if _is_skipped_directory("/".join(p.parts[:-1])):
         return False
-    return size is None or size <= MAX_FILE_BYTES
+
+    if any(marker in p.name for marker in SKIP_FILE_MARKERS):
+        return False
+
+    if size is not None and size > MAX_FILE_BYTES:
+        return False
+
+    return True
 
 
 def _priority(path: str, boosted: set[str]) -> int:
@@ -275,7 +382,7 @@ async def _list_files(s: MCPSession, repo: RepoRef) -> tuple[list[tuple[str, int
             continue
         for e in data:
             p, kind = e.get("path", ""), e.get("type")
-            if kind == "dir" and depth < 4 and not any(x in (p + "/").lower() for x in SKIP_PARTS):
+            if kind == "dir" and depth < 4 and not _is_skipped_directory(p):
                 queue.append((p, depth + 1))
             elif kind == "file":
                 files.append((p, e.get("size")))
@@ -347,8 +454,17 @@ _SEV_ICON = {"high": "🔴", "medium": "🟠", "low": "🟡"}
 _SEV_ORDER = {"high": 0, "medium": 1, "low": 2}
 
 
-def _format_report(repo: RepoRef, total_files: int, n_candidates: int, scanned: int, unreadable: int,
-                   truncated: bool, method: str, used_search: bool, res: ScanResult) -> str:
+def _format_report(
+    repo: RepoRef,
+    total_files: int,
+    n_candidates: int,
+    scanned: int,
+    unreadable: int,
+    truncated: bool,
+    method: str,
+    used_search: bool,
+    res: ScanResult,
+) -> str:
     ref = repo.ref or "HEAD"
     url = f"https://github.com/{repo.full}"
 
@@ -357,78 +473,245 @@ def _format_report(repo: RepoRef, total_files: int, n_candidates: int, scanned: 
         label = f"{path}:{line}" if line else path
         return f"[`{label}`]({url}/blob/{ref}/{path}{suffix})"
 
+    # Group findings by rule.
     by_rule: dict[str, list[Finding]] = {}
-    for f in res.findings:
-        by_rule.setdefault(f.rule.id, []).append(f)
+    for finding in res.findings:
+        by_rule.setdefault(finding.rule.id, []).append(finding)
 
-    # repo-level finding: mail sending without any SMTPUTF8 sign
+    # Warn when outgoing mail exists but SMTPUTF8 negotiation
+    # was not explicitly detected in the scanned source.
     mail_note = None
-    if res.mail_lib_files and not res.smtputf8_seen:
-        mail_note = ("🟡 **Outgoing mail code found, no sign of SMTPUTF8 support** – "
-                     f"e.g. {link(res.mail_lib_files[0])}. Sending to Unicode addresses (EAI) needs SMTPUTF8; "
-                     "verify your mail library and SMTP provider support it.")
+    if res.mail_lib_files and not res.smtputf8_negotiation_seen:
+        mail_note = (
+            "🟡 **SMTPUTF8 negotiation could not be confirmed** – "
+            f"e.g. {link(res.mail_lib_files[0])}. "
+            "Outgoing mail code was found, but explicit SMTPUTF8 "
+            "negotiation was not detected in the scanned files. "
+            "Verify that the mail library and SMTP provider support "
+            "SMTPUTF8 before sending Unicode email addresses (EAI)."
+        )
 
-    highs = sum(1 for f in res.findings if f.rule.severity == "high")
-    mediums = sum(1 for f in res.findings if f.rule.severity == "medium")
-    lows = sum(1 for f in res.findings if f.rule.severity == "low") + (1 if mail_note else 0)
+    # Count findings by severity.
+    highs = sum(
+        1 for finding in res.findings
+        if finding.rule.severity == "high"
+    )
+    mediums = sum(
+        1 for finding in res.findings
+        if finding.rule.severity == "medium"
+    )
+    lows = sum(
+        1 for finding in res.findings
+        if finding.rule.severity == "low"
+    ) + (1 if mail_note else 0)
 
+    # Determine the report verdict.
     if highs:
-        verdict = f"❌ **UA problems found** – {highs} high, {mediums} medium, {lows} low"
+        verdict = (
+            f"❌ **Potential UA problems found** – "
+            f"{highs} high, {mediums} medium, {lows} low"
+        )
     elif mediums or lows:
-        verdict = f"⚠️ **Some UA risks** – {mediums} medium, {lows} low"
+        verdict = (
+            f"⚠️ **Potential UA risks** – "
+            f"{mediums} medium, {lows} low"
+        )
     elif scanned == 0:
         verdict = "ℹ️ **No source files could be scanned**"
     else:
-        verdict = "✅ **No UA problems detected** in the scanned files"
+        verdict = (
+            "ℹ️ **Inconclusive** – no UA problems were detected "
+            "in the scanned files, but this does not establish "
+            "full Universal Acceptance compliance."
+        )
 
-    lines = [f"## Universal Acceptance analysis of GitHub repo [`{repo.full}`]({url})", "", verdict, ""]
-    scope = f"Scanned **{scanned}** source file(s) of {n_candidates} candidate(s) ({total_files} files in the repository"
-    scope += (f", under `{repo.subpath}`" if repo.subpath else "") + ")."
+    # Report heading and scan scope.
+    lines = [
+        f"## Universal Acceptance analysis of [`{repo.full}`]({url})",
+        "",
+        verdict,
+        "",
+    ]
+
+    scope = (
+        f"Scanned **{scanned}** source file(s) of "
+        f"{n_candidates} candidate(s) "
+        f"({total_files} files in the repository"
+    )
+
+    if repo.subpath:
+        scope += f", under `{repo.subpath}`"
+
+    scope += ")."
     lines.append(scope)
-    lines.append(f"Data came from the GitHub MCP server: `{method}`, `get_file_contents`"
-                 + (", `search_code`." if used_search else "."))
+
+    lines.append(
+        f"Data came from the GitHub MCP server: `{method}`, "
+        f"`get_file_contents`"
+        + (", `search_code`." if used_search else ".")
+    )
+
     if truncated:
-        lines.append("⚠️ The repository listing was truncated by GitHub, so some files were not considered.")
+        lines.append(
+            "⚠️ The repository listing was truncated by GitHub, "
+            "so some files were not considered."
+        )
+
     if unreadable:
-        lines.append(f"ℹ️ {unreadable} file(s) could not be read (binary, too large or access denied).")
+        lines.append(
+            f"ℹ️ {unreadable} file(s) could not be read "
+            "(binary, too large or access denied)."
+        )
+
     lines.append("")
 
+    # Findings section.
     if by_rule or mail_note:
         lines.append("### Findings")
-        ordered = sorted(by_rule.values(), key=lambda fs: (_SEV_ORDER[fs[0].rule.severity], -len(fs)))
-        for fs in ordered:
-            r = fs[0].rule
-            lines.append(f"{_SEV_ICON[r.severity]} **{r.title}** (`{r.id}`, {len(fs)} occurrence(s))")
-            lines.append(f"   - *Why it matters:* {r.why}")
-            lines.append(f"   - *Fix:* {r.fix}")
-            for f in fs[:4]:
-                lines.append(f"   - {link(f.path, f.line)}  `{f.snippet}`")
-            if len(fs) > 4:
-                lines.append(f"   - …and {len(fs) - 4} more")
+
+        ordered = sorted(
+            by_rule.values(),
+            key=lambda findings: (
+                _SEV_ORDER[findings[0].rule.severity],
+                -len(findings),
+            ),
+        )
+
+        for findings in ordered:
+            rule = findings[0].rule
+
+            lines.append(
+                f"{_SEV_ICON[rule.severity]} **{rule.title}** "
+                f"(`{rule.id}`, {len(findings)} occurrence(s))"
+            )
+            lines.append(
+                f"   - *Why it matters:* {rule.why}"
+            )
+            lines.append(
+                f"   - *Fix:* {rule.fix}"
+            )
+
+            for finding in findings[:4]:
+                lines.append(
+                    f"   - {link(finding.path, finding.line)} "
+                    f"`{finding.snippet}`"
+                )
+
+            if len(findings) > 4:
+                lines.append(
+                    f"   - …and {len(findings) - 4} more"
+                )
+
         if mail_note:
             lines.append(mail_note)
+
         lines.append("")
 
+    # Positive implementation indicators.
     if res.positives:
         lines.append("### Good signs")
-        for label, where in res.positives.items():
-            path, _, ln = where.rpartition(":")
-            lines.append(f"- ✅ {label} – {link(path, int(ln))}")
+
+        for label, location in res.positives.items():
+            path, _, line_number = location.rpartition(":")
+
+            lines.append(
+                f"- ✅ {label} – "
+                f"{link(path, int(line_number))}"
+            )
+
         lines.append("")
 
+    # Areas requiring further verification.
+    lines.append("### Not verified")
+
+    not_verified = []
+
+    idn_label = "IDN / IDNA / Punycode handling"
+    if idn_label in res.positives:
+        not_verified.append(
+            "IDN/IDNA-related code was detected, but U-label/A-label "
+            "conversion and round-trip behaviour have not been tested."
+        )
+    else:
+        not_verified.append(
+            "IDN/IDNA processing – no matching implementation "
+            "indicator was detected in the scanned files."
+        )
+
+    eai_labels = {
+        "SMTPUTF8 / EAI indicators",
+        "EAI-capable email validation library",
+    }
+
+    if any(label in res.positives for label in eai_labels):
+        not_verified.append(
+            "EAI-related indicators were found, but complete "
+            "Unicode email validation and delivery have not been tested."
+        )
+    else:
+        not_verified.append(
+            "EAI support for Unicode email local parts – "
+            "no matching implementation indicator was detected."
+        )
+
+    if res.smtputf8_negotiation_seen:
+        not_verified.append(
+            "SMTPUTF8 negotiation-like code was detected, but "
+            "successful server capability negotiation and actual "
+            "email delivery have not been tested."
+        )
+    else:
+        not_verified.append(
+            "SMTPUTF8 capability negotiation and Unicode email "
+            "delivery have not been established."
+        )
+
+    not_verified.append(
+        "End-to-end internationalized email validation, "
+        "storage and delivery have not been tested."
+    )
+
+    not_verified.append(
+        "DNS resolution and handling of internationalized "
+        "domain names have not been independently tested."
+    )
+
+    for item in not_verified:
+        lines.append(f"- ⚪ {item}")
+
+    lines.append("")
+
+    # Consolidate recommended fixes.
     fixes = []
-    for fs in sorted(by_rule.values(), key=lambda fs: _SEV_ORDER[fs[0].rule.severity]):
-        if fs[0].rule.fix not in fixes:
-            fixes.append(fs[0].rule.fix)
+
+    for findings in sorted(
+        by_rule.values(),
+        key=lambda items: _SEV_ORDER[items[0].rule.severity],
+    ):
+        fix = findings[0].rule.fix
+
+        if fix not in fixes:
+            fixes.append(fix)
+
     if fixes:
         lines.append("### Recommended next steps")
-        lines += [f"{i}. {fx}" for i, fx in enumerate(fixes, 1)]
+        lines.extend(
+            f"{index}. {fix}"
+            for index, fix in enumerate(fixes, 1)
+        )
         lines.append("")
 
-    lines.append("_Heuristic scan of the most relevant source files (prioritising e-mail, form, "
-                 "validation and URL code; tests, vendored and minified code are skipped). "
-                 "Review each finding before changing code._")
+    # Methodology disclaimer.
+    lines.append(
+        "_Heuristic static scan of selected source files, "
+        "prioritising e-mail, form, validation and URL code. "
+        "Test-like directories are deprioritised, not necessarily "
+        "excluded. Vendored and minified files are excluded. "
+        "Review each finding before changing code._"
+    )
+
     return "\n".join(lines)
+
 
 
 # ----------------------------------------------------------------------------

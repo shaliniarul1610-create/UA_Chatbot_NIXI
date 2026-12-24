@@ -1,0 +1,97 @@
+{
+  "description": "Curated candidate public repositories for UA, IDN, EAI, Unicode, URL and Internet protocol research. The indexer checks availability on GitHub and skips unavailable/inaccessible repositories.",
+  "repositories": [
+    {
+      "full_name": "unicode-org/icu",
+      "topics": "Unicode, normalization, locale and internationalization"
+    },
+    {
+      "full_name": "unicode-org/unicodetools",
+      "topics": "Unicode data and tools"
+    },
+    {
+      "full_name": "unicode-org/cldr",
+      "topics": "Common Locale Data Repository"
+    },
+    {
+      "full_name": "python/idna",
+      "topics": "IDNA implementation for Python"
+    },
+    {
+      "full_name": "kjd/idna",
+      "topics": "IDNA library implementation"
+    },
+    {
+      "full_name": "aio-libs/idna",
+      "topics": "Internationalized domain name handling"
+    },
+    {
+      "full_name": "email-validator/email-validator",
+      "topics": "Email address syntax and internationalized email validation"
+    },
+    {
+      "full_name": "validatorjs/validator.js",
+      "topics": "String validation including email and URL"
+    },
+    {
+      "full_name": "whatwg/url",
+      "topics": "URL Standard"
+    },
+    {
+      "full_name": "curl/curl",
+      "topics": "URL and protocol handling"
+    },
+    {
+      "full_name": "libidn/libidn2",
+      "topics": "Internationalized domain names library"
+    },
+    {
+      "full_name": "nodejs/node",
+      "topics": "Node.js runtime and URL/internationalization APIs"
+    },
+    {
+      "full_name": "golang/net",
+      "topics": "Go network packages including IDNA support"
+    },
+    {
+      "full_name": "rust-lang/idna",
+      "topics": "IDNA processing for Rust"
+    },
+    {
+      "full_name": "servo/rust-url",
+      "topics": "URL parser implementation"
+    },
+    {
+      "full_name": "publicsuffix/list",
+      "topics": "Public Suffix List"
+    },
+    {
+      "full_name": "mozilla/gecko-dev",
+      "topics": "Browser platform and internationalization code"
+    },
+    {
+      "full_name": "django/django",
+      "topics": "Web framework validation and internationalization"
+    },
+    {
+      "full_name": "laravel/framework",
+      "topics": "Web framework validation and localization"
+    },
+    {
+      "full_name": "symfony/symfony",
+      "topics": "Web framework validators and internationalization"
+    },
+    {
+      "full_name": "apache/httpd",
+      "topics": "HTTP server and request handling"
+    },
+    {
+      "full_name": "nginx/nginx",
+      "topics": "Web server and HTTP handling"
+    },
+    {
+      "full_name": "IETF-OPSAWG-WG/draft-ietf-opsawg-vpn-common",
+      "topics": "IETF networking standards-related work"
+    }
+  ]
+}

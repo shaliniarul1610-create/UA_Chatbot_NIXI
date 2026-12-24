@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 ua_index.json
 .streamlit/
+
+# Locally generated GitHub RAG index (rebuild on each machine)
+github_knowledge/index.json

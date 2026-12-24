@@ -17,6 +17,7 @@ from ddgs import DDGS
 from langchain.agents import create_agent
 from langchain.tools import tool
 from langchain_ollama import ChatOllama
+from github_analyzer import analyze as analyze_github
 
 
 # ============================================================
@@ -558,10 +559,23 @@ def web_search(query: str) -> str:
             "Check internet access and the ddgs package."
         )
 
+# ============================================================
+# GITHUB REPOSITORY ANALYSIS TOOL
+# ============================================================
 
+@tool
+def github_repository_analyzer(repository: str) -> str:
+    """
+    Analyze a GitHub repository for Universal Acceptance
+    compliance issues, code-level risks, and recommended fixes.
+
+    Accepts a GitHub URL or owner/repository.
+    """
+    return analyze_github(repository)
 # ============================================================
 # 14. AGENTIC QUESTION ANSWERING
 # ============================================================
+
 
 def answer_question(question: str) -> str:
 
@@ -572,7 +586,8 @@ def answer_question(question: str) -> str:
 
     tools = [
         search_ua_documents,
-        web_search
+        web_search,
+        github_repository_analyzer
     ]
 
     llm = ChatOllama(
@@ -582,13 +597,9 @@ def answer_question(question: str) -> str:
     )
 
     agent = create_agent(
-
         model=llm,
-
         tools=tools,
-
         system_prompt=(
-
             "You are an expert Universal Acceptance "
             "(UA) research assistant. "
 
@@ -599,6 +610,17 @@ def answer_question(question: str) -> str:
             "For latest news, current developments, "
             "official announcements, and changing facts, "
             "use web_search. "
+
+            "For requests involving GitHub repositories, "
+            "repository URLs, source-code analysis, or "
+            "Universal Acceptance code compliance, use "
+            "github_repository_analyzer. "
+
+            "Do not use GitHub analysis for ordinary "
+            "UA knowledge questions. "
+
+            "Explain identified compliance issues and "
+            "provide actionable recommendations. "
 
             "Use both tools when the user asks to compare "
             "local guidance with current information. "
@@ -620,25 +642,33 @@ def answer_question(question: str) -> str:
 
             "If the local documents do not contain "
             "the answer, clearly say so."
-
         )
     )
 
     result = agent.invoke({
-
         "messages": [
             {
                 "role": "user",
                 "content": question
             }
         ]
-
     })
 
-    messages = result.get(
-        "messages",
-        []
-    )
+    print("\n========== DEBUG: AGENT TOOL CALLS ==========")
+
+    messages = result.get("messages", [])
+
+    for msg in messages:
+        print("\nMESSAGE TYPE:", getattr(msg, "type", "unknown"))
+        print("CONTENT:", getattr(msg, "content", ""))
+
+        tool_calls = getattr(msg, "tool_calls", [])
+
+        if tool_calls:
+            print("TOOL CALLS:", tool_calls)
+
+        if getattr(msg, "type", "") == "tool":
+            print("TOOL NAME:", getattr(msg, "name", "unknown"))
 
     for msg in reversed(messages):
 
@@ -646,7 +676,6 @@ def answer_question(question: str) -> str:
             getattr(msg, "type", "") == "ai"
             and getattr(msg, "content", None)
         ):
-
             content = msg.content
 
             return (
@@ -654,7 +683,6 @@ def answer_question(question: str) -> str:
                 if isinstance(content, str)
                 else str(content)
             )
-
     return "I could not generate a response."
 
 

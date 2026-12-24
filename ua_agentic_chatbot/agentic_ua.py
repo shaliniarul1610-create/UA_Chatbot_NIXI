@@ -20,6 +20,7 @@ from langchain_ollama import ChatOllama
 
 from url_analyzer import analyze_url
 from github_analyzer import analyze_github_repository
+from github_knowledge.github_rag import search_github_knowledge
 
 
 # ============================================================
@@ -578,6 +579,7 @@ def answer_question(question: str) -> str:
         web_search,
         analyze_url,
         analyze_github_repository,
+        search_github_knowledge,
     ]
 
     llm = ChatOllama(
@@ -608,8 +610,14 @@ def answer_question(question: str) -> str:
             "For a website URL or domain readiness request, "
             "call analyze_url. "
 
-            "For a GitHub repository inspection, "
+            "For a GitHub repository inspection supplied by the user, "
             "call analyze_github_repository. "
+
+            "For general questions about UA-related implementation patterns "
+            "across the curated GitHub collection, call search_github_knowledge. "
+
+            "For questions comparing UA guidance with implementation examples, "
+            "call both search_github_knowledge and search_ua_documents. "
 
             "For repository UA-compliance questions, call "
             "analyze_github_repository AND search_ua_documents "
