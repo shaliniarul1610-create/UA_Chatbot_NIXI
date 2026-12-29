@@ -1,104 +1,225 @@
-#  UA Agentic Chatbot
 
-### An AI-Powered Multi-Agent System for Universal Acceptance (UA) Compliance and Analysis
+# 🌐 UAccept – Universal Acceptance Agentic AI Chatbot
 
-##  Overview
+An Agentic AI-powered chatbot designed to support Universal Acceptance (UA) research, knowledge retrieval, website analysis and GitHub repository analysis.
 
-The **UA Agentic Chatbot** is an AI-powered, multi-agent application designed to improve awareness, understanding, and implementation of **Universal Acceptance (UA)** across websites, applications, and digital platforms.
+Developed in the context of the NIXI internship in collaboration with C-DAC.
 
-Universal Acceptance ensures that all valid domain names and email addresses, including those containing non-Latin scripts, new domain extensions, and internationalized characters, are accepted, validated, stored, processed, and displayed correctly by Internet-enabled applications.
+---
 
-This project uses an agentic AI architecture to analyze user queries, GitHub repositories, URLs, and UA-related knowledge sources to provide relevant insights and recommendations.
+## 1. Project Overview
 
-##  Objectives
+Universal Acceptance (UA) ensures that all valid domain names and email addresses can be accepted, validated, stored, processed and displayed consistently, regardless of language, script or character encoding.
 
-- Promote Universal Acceptance awareness and implementation.
-- Identify potential UA compliance issues in source code.
-- Analyze GitHub repositories for UA-related compatibility concerns.
-- Examine websites and URLs for potential UA issues.
-- Provide contextual answers using Retrieval-Augmented Generation (RAG).
-- Recommend improvements to make applications more UA-ready.
+Many software applications still rely on ASCII-based assumptions, which can create compatibility issues for Internationalized Domain Names (IDNs) and Email Address Internationalization (EAI).
 
-##  Key Features
+**UAccept** aims to address this challenge through an AI-powered platform that combines:
 
-### 1. UA Knowledge Assistant
+- Agentic AI
+- Retrieval-Augmented Generation (RAG)
+- Natural Language Processing (NLP)
+- GitHub Repository Analysis
+- URL Content Analysis
+- Web Search
+- Vision-based Image Understanding
+
+The application provides an integrated environment for exploring UA concepts and identifying potential Universal Acceptance implementation issues.
+
+---
+
+## 2. Project Objectives
+
+- Provide an intelligent assistant for Universal Acceptance knowledge.
+- Retrieve information from UA reference documents.
+- Support current-information discovery through web search.
+- Analyze public GitHub repositories for potential UA-related code risks.
+- Examine accessible website content through URL analysis.
+- Search curated GitHub repositories for relevant code and documentation.
+- Describe uploaded images and technical diagrams.
+- Provide actionable recommendations for developers and researchers.
+
+---
+
+## 3. Key Features
+
+### 3.1 UA Knowledge Assistant
 - Answers questions related to Universal Acceptance.
-- Provides information about IDNs, EAI, DNS, and multilingual Internet accessibility.
-- Uses a knowledge-based retrieval approach to generate contextual responses.
+- Covers IDNs, EAI, DNS and multilingual Internet accessibility.
+- Uses document-grounded Retrieval-Augmented Generation.
 
-### 2. GitHub Repository Analyzer
-- Analyzes public GitHub repositories.
-- Retrieves and examines relevant source files.
-- Identifies potential Universal Acceptance compatibility issues.
-- Provides suggestions for improving UA compliance.
+### 3.2 Document-based RAG
+- Supports PDF, TXT and Markdown documents.
+- Extracts and processes document content.
+- Performs text chunking and embedding generation.
+- Combines semantic retrieval and BM25.
+- Uses Reciprocal Rank Fusion (RRF) to combine retrieval rankings.
 
-### 3. URL Analyzer
-- Accepts website URLs for analysis.
-- Extracts relevant website content.
-- Examines potential UA-related compatibility concerns.
-- Provides recommendations for improvement.
+### 3.3 GitHub Repository Analyzer
+- Accepts public GitHub repository URLs.
+- Retrieves repository information and selected source files.
+- Uses GitHub MCP integration.
+- Identifies potential UA-related implementation risks.
+- Provides recommendations for human review.
 
-### 4. RAG-Based Knowledge Retrieval
-- Retrieves relevant information from available knowledge sources.
-- Uses document-based retrieval to improve answer relevance.
-- Combines retrieved context with an LLM to generate responses.
+### 3.4 URL Analyzer
+- Accepts accessible website URLs.
+- Extracts readable webpage content.
+- Performs text processing and retrieval.
+- Generates responses based on extracted information.
 
-### 5. Agent Orchestration
-- Routes user queries to the appropriate agent.
-- Coordinates the UA Knowledge Assistant, GitHub Analyzer, and URL Analyzer.
-- Provides a unified chatbot interface.
+### 3.5 GitHub Knowledge RAG
+- Maintains a curated repository collection.
+- Extracts source code and documentation.
+- Generates embeddings and retrieval indexes.
+- Retrieves relevant technical information.
 
-##  System Architecture
+### 3.6 Image Understanding
+- Supports image uploads.
+- Uses a locally hosted vision model.
+- Generates descriptions of uploaded images.
+- Supports technical image and diagram interpretation.
 
-The application follows a multi-agent architecture:
+---
 
-```text
-                 User
-                   |
-                   v
-             Streamlit UI
-                   |
-                   v
-          Agent Orchestrator
-                   |
-        +----------+----------+
-        |          |          |
-        v          v          v
-    UA Knowledge  GitHub    URL
-      Agent       Analyzer  Analyzer
-        |          |          |
-        v          v          v
-     RAG / Docs  GitHub API  Web Extraction
-        |          |          |
-        +----------+----------+
-                   |
-                   v
-             LLM (Ollama)
-                   |
-                   v
-          Contextual Response
-                   |
-                   v
-                User
+## 4. System Architecture
+
+The application follows a modular, agentic architecture.
+
+```mermaid
+flowchart TD
+    A[User] --> B[Streamlit Interface]
+
+    B --> C{Request Type}
+
+    C --> D[UA Assistant]
+    C --> E[GitHub Analyzer]
+    C --> F[Image Analysis]
+
+    D --> G[LangChain Agent]
+
+    G --> H[UA Document RAG]
+    G --> I[Web Search]
+    G --> J[URL Analyzer]
+    G --> K[GitHub Analyzer]
+    G --> L[GitHub Knowledge RAG]
+
+    H --> M[Hybrid Retrieval]
+    L --> M
+
+    M --> N[All-MiniLM Embeddings]
+    K --> O[GitHub MCP Server]
+
+    H --> P[Relevant Context]
+    I --> P
+    J --> P
+    K --> P
+    L --> P
+
+    P --> Q[Llama 3.2]
+    Q --> R[Generated Response]
+    R --> B
+
+    F --> S[Moondream Vision Model]
+    S --> B
 ```
 
-## 🛠️ Technology Stack
+### Architecture Layers
 
-| Component | Technology |
+| Layer | Components | Responsibility |
+|---|---|---|
+| Presentation | Streamlit | User interaction |
+| Orchestration | LangChain | Agent and tool coordination |
+| Knowledge | RAG, BM25, RRF | Information retrieval |
+| Analysis | GitHub and URL analyzers | Technical inspection |
+| Integration | Ollama API, GitHub MCP | External tool and model communication |
+| AI Models | Llama, MiniLM, Moondream | Language, embeddings and vision |
+
+---
+
+## 5. Project Workflow
+
+1. User submits a question, GitHub repository, website URL or image.
+2. Streamlit receives and processes the input.
+3. The LangChain agent selects the appropriate tool for conversational requests.
+4. The selected component retrieves documents, web information, repository files or webpage content.
+5. RAG performs semantic and lexical retrieval where applicable.
+6. Retrieved context is supplied to the language model.
+7. Ollama executes the requested local model inference.
+8. The generated response is returned to the Streamlit interface.
+
+Image analysis follows a separate workflow using the vision model.
+
+---
+
+## 6. Technology Stack
+
+| Technology | Purpose |
 |---|---|
-| Programming Language | Python |
-| Frontend | Streamlit |
-| Agent Framework | LangChain |
-| LLM Integration | Ollama |
-| Language Model | Configurable Ollama model |
-| Knowledge Retrieval | RAG |
-| Repository Analysis | GitHub MCP |
-| Web Extraction | BeautifulSoup |
-| Document Processing | PyPDF |
-| Search | DuckDuckGo Search |
-| Environment Management | Python Virtual Environment |
+| Python | Backend development |
+| Streamlit | Web application interface |
+| LangChain | Agent orchestration |
+| Ollama | Local AI model serving |
+| Llama 3.2 3B | Conversational language model |
+| All-MiniLM | Text embedding generation |
+| Moondream | Image understanding |
+| RAG | Knowledge-grounded generation |
+| BM25 | Keyword-based retrieval |
+| RRF | Hybrid retrieval ranking |
+| GitHub MCP Server | Repository access |
+| Requests | HTTP communication |
+| Git / GitHub | Version control |
 
-## 📂 Project Structure
+---
+
+## 7. AI Models Used
+
+### Llama 3.2 3B
+- Main conversational language model.
+- Processes user queries.
+- Supports agent-based response generation.
+- Generates natural-language answers.
+
+### All-MiniLM
+- Converts text into numerical embeddings.
+- Supports semantic similarity search.
+- Used in document and repository retrieval.
+
+### Moondream
+- Vision-language model.
+- Processes uploaded images.
+- Generates image descriptions.
+
+---
+
+## 8. APIs and Integrations
+
+### Ollama REST API
+
+Used to communicate with locally hosted AI models.
+
+Configured endpoint:
+
+`http://192.168.208.1:11434`
+
+Chat endpoint:
+
+`POST /api/chat`
+
+### GitHub MCP Server
+
+Provides read-only repository access and source-file retrieval through Model Context Protocol.
+
+### Web Search Integration
+
+Uses the DDGS Python package to retrieve web search results.
+
+### HTTP/HTTPS
+
+Used to retrieve accessible webpage content for URL analysis.
+
+---
+
+## 9. Project Directory Structure
 
 ```text
 ua_agentic_chatbot/
@@ -109,140 +230,169 @@ ua_agentic_chatbot/
 ├── github_mcp_client.py
 ├── url_analyzer.py
 │
-├── data/
-├── faq_db/
-├── processed/
-├── test_upload/
+├── github_knowledge/
+│   ├── github_rag.py
+│   └── repositories.json
 │
-├── .env.example
-├── .gitignore
+├── ua_documents/
+│   └── UA reference documents
+│
+├── .env
 ├── requirements.txt
 └── README.md
 ```
 
-## ⚙️ Installation and Setup
+---
+
+## 10. Installation and Setup
 
 ### Prerequisites
 
-- Python 3.12 or compatible version
-- Git
+- Python 3.10 or compatible project-supported version
 - Ollama
-- GitHub account
-- Internet connection
+- Git
+- WSL Ubuntu (for the configured development environment)
+- GitHub access for repository analysis
 
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/shaliniarul1610-create/UA_Chatbot.git
-
-cd UA_Chatbot
-```
-
-### 2. Create a Virtual Environment
+### Step 1: Clone the Repository
 
 ```bash
-python -m venv .venv
+git clone https://github.com/shaliniarul1610-create/UA_Chatbot_NIXI.git
+
+cd UA_Chatbot_NIXI
 ```
 
-Activate the environment:
-
-**Windows:**
-```powershell
-.venv\Scripts\activate
-```
-
-**Linux / WSL:**
-```bash
-source .venv/bin/activate
-```
-
-### 3. Install Dependencies
+### Step 2: Create a Virtual Environment
 
 ```bash
-python -m pip install -r requirements.txt
+python -m venv .venv_wsl
+
+source .venv_wsl/bin/activate
 ```
 
-### 4. Configure Environment Variables
-
-Create a `.env` file using `.env.example` as a reference.
-
-Configure the required credentials and settings, including GitHub authentication if required.
-
-Do not commit API keys, access tokens, or other sensitive credentials.
-
-### 5. Configure Ollama
-
-Install Ollama and download your preferred supported language model.
-
-Example:
+### Step 3: Install Dependencies
 
 ```bash
-ollama pull llama3.2:1b
+pip install -r requirements.txt
 ```
 
-Start Ollama:
+### Step 4: Download Ollama Models
 
 ```bash
-ollama serve
+ollama pull llama3.2:3b
+
+ollama pull all-minilm:latest
+
+ollama pull moondream
 ```
 
-### 6. Run the Application
+### Step 5: Configure Environment Variables
+
+Create a `.env` file in the project root.
+
+```env
+OLLAMA_URL=http://YOUR_OLLAMA_HOST:11434
+
+CHAT_MODEL=llama3.2:3b
+
+EMBED_MODEL=all-minilm:latest
+
+VISION_MODEL=moondream
+
+GITHUB_TOOLSETS=default,git
+
+GITHUB_ANALYZER_MAX_FILES=40
+```
+
+Replace `YOUR_OLLAMA_HOST` with the reachable address of your Ollama server.
+
+For the existing Windows-hosted Ollama and WSL setup, use the configured WSL-to-Windows host address.
+
+### Step 6: Start the Application
 
 ```bash
-streamlit run app.py
+python -m streamlit run app.py
 ```
 
-Open the local URL displayed in your terminal to access the chatbot.
+Open the application:
 
-##  Testing
+http://localhost:8501
 
-The following scenarios can be used to test the application:
+---
 
-| Module | Test Scenario |
+## 11. Testing and Validation
+
+The following areas should be validated:
+
+| Component | Testing |
 |---|---|
-| UA Knowledge Assistant | Ask questions about IDNs, EAI, and Universal Acceptance. |
-| GitHub Analyzer | Provide a public GitHub repository URL for analysis. |
-| URL Analyzer | Submit a website URL for inspection. |
-| Agent Orchestration | Submit different queries and verify that the appropriate agent is selected. |
-| RAG | Ask questions related to uploaded or indexed UA documents. |
+| UA Assistant | Questions about IDNs, EAI and UA |
+| Document RAG | Retrieval from uploaded reference documents |
+| Web Search | Retrieval of relevant online information |
+| GitHub Analyzer | Public repository inspection |
+| URL Analyzer | Accessible webpage content extraction |
+| GitHub Knowledge RAG | Retrieval from curated repositories |
+| Image Analysis | Image upload and description |
+| Ollama | Model availability and connectivity |
 
-##  Universal Acceptance Areas Covered
+---
 
-- **Internationalized Domain Names (IDNs):** Domain names represented in different scripts and languages.
-- **Email Address Internationalization (EAI):** Support for internationalized email addresses.
-- **Domain Name System (DNS):** The infrastructure supporting domain name resolution.
-- **Multilingual Internet:** Enabling users to access the Internet in their preferred languages and scripts.
-- **UA Compliance:** Ensuring applications correctly handle all valid domain names and email addresses.
+## 12. Limitations
 
-##  Future Enhancements
+- Repository analysis is bounded by file-selection and processing limits.
+- Static analysis findings require manual verification.
+- Dynamic website content may not be extracted successfully.
+- Vision-model output may not accurately recognize all text in complex images.
+- Local model performance depends on available hardware and resources.
+- The application does not provide formal Universal Acceptance certification.
 
-- Automated UA compliance scoring.
-- More detailed code-level recommendations.
-- Support for additional programming languages and frameworks.
-- Integration with UA test suites and validation tools.
-- Enhanced multilingual query support.
-- Detailed reports with identified issues and suggested fixes.
-- Improved agent coordination and response optimization.
+---
 
-##  Collaboration
 
-Contributions and suggestions are welcome!
+Developed as a collaborative project in the context of the NIXI internship in collaboration with C-DAC.
 
-1. Fork the repository.
-2. Create a feature branch.
-3. Implement your changes.
-4. Submit a Pull Request.
-5. Describe your changes and testing results.
+The foundational application includes the Streamlit interface, LangChain chatbot, local Ollama configuration, initial document-based RAG pipeline and image-description functionality.
 
-##  Project Development
+Subsequent project enhancements include GitHub repository analysis, GitHub MCP integration, URL analysis, curated repository knowledge retrieval, functionality integration, testing and debugging.
 
-Developed as part of an **Internet Governance Internship at the National Internet Exchange of India (NIXI)**, with a focus on Universal Acceptance and multilingual Internet accessibility.
+---
 
-##  References
+## 14. Acknowledgement
 
-- [Universal Acceptance Steering Group (UASG)](https://uasg.tech/)
-- [ICANN](https://www.icann.org/)
-- [Internet Corporation for Assigned Names and Numbers – UA Resources](https://www.icann.org/resources/pages/universal-acceptance-2018-12-14-en)
-- [Ollama](https://ollama.com/)
-- [LangChain](https://www.langchain.com/)
+We acknowledge the guidance and support of the National Internet Exchange of India (NIXI) and C-DAC in the context of this Universal Acceptance project.
+
+The project aims to contribute to awareness, research and technical understanding of Universal Acceptance and multilingual Internet accessibility.
+
+---
+
+## 15. Conclusion
+
+UAccept combines Agentic AI, Retrieval-Augmented Generation, local language models, repository analysis and image understanding in a unified application.
+
+By connecting UA reference knowledge with practical website and source-code investigation, the project aims to assist developers and researchers in understanding potential Universal Acceptance implementation challenges.
+
+**Project:** UAccept – Universal Acceptance Agentic AI Chatbot
+
+**Domain:** Artificial Intelligence | Internet Governance | Universal Acceptance
+
+**Organization:** NIXI, in collaboration with C-DAC
+```
+
+## 8. Before pushing the README to GitHub
+
+Make sure your configuration does not expose private information. In particular, do not upload `.env`, API credentials, tokens or personal machine paths.
+
+Run:
+
+```bash
+git status
+```
+
+Then save the README:
+
+```bash
+git add README.md
+git commit -m "Add comprehensive UAccept project README"
+git push origin main
+```
 
